@@ -3,206 +3,421 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - FROTA STRSAT</title>
-    <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#0f172a">
+    <title>Acesso ao Sistema - FROTA STRSAT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon-180.png">
-</head>
-<body class="dark-theme">
-    <div class="login-container">
-        <div class="login-box">
-            <div class="login-header">
-                <i data-lucide="shield-check" class="app-logo-icon"></i>
-                <h1>FROTA STRSAT</h1>
-            </div>
-            <p>Gestão e Controle de Frota na Nuvem</p>
-            
-            <form id="login-form">
-                <div class="input-group">
-                    <label for="email">E-mail:</label>
-                    <input type="email" id="email" placeholder="seu@email.com" required>
-                </div>
-                <div class="input-group">
-                    <label for="password">Senha:</label>
-                    <input type="password" id="password" placeholder="••••••••" required>
-                </div>
-                <div class="login-actions">
-                    <button type="submit" id="btn-login" class="primary-btn">
-                        <i data-lucide="log-in" style="width: 18px; height: 18px;"></i>
-                        <span>Entrar</span>
-                    </button>
-                </div>
-                <div id="login-error" class="error-msg"></div>
-            </form>
-        </div>
-    </div>
-
     <style>
-        :root {
-            --bg-color: #0b111e;
-            --sidebar-bg: #0f172a;
-            --card-bg: rgba(30, 41, 59, 0.5);
-            --card-border: rgba(255, 255, 255, 0.05);
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --accent-color: #3b82f6;
-            --accent-hover: #2563eb;
-            --danger: #ef4444;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
         }
 
         body {
-            background-color: var(--bg-color);
-            color: var(--text-primary);
-            font-family: 'Inter', sans-serif;
-            margin: 0;
-            padding: 0;
+            min-height: 100vh;
+            background: #f4f6fb;
+            color: #0f172a;
+            display: grid;
+            grid-template-columns: 1.05fr 1fr;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .login-container {
+        /* Painel Esquerdo - Marca */
+        .brand-panel {
+            background: linear-gradient(155deg, #0f172a 0%, #172554 55%, #1e1b4b 100%);
+            color: #ffffff;
+            padding: 3.5rem;
             display: flex;
-            justify-content: center;
-            align-items: center;
-            width: 100%;
-            flex: 1;
-            height: 100vh;
-            background-color: var(--bg-color);
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
         }
 
-        .login-header {
+        .brand-panel::before {
+            content: '';
+            position: absolute;
+            width: 520px;
+            height: 520px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(37, 99, 235, 0.32) 0%, transparent 70%);
+            top: -120px;
+            right: -140px;
+            pointer-events: none;
+        }
+
+        .brand-panel::after {
+            content: '';
+            position: absolute;
+            width: 420px;
+            height: 420px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.2) 0%, transparent 70%);
+            bottom: -140px;
+            left: -100px;
+            pointer-events: none;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .brand-logo-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%);
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 0.75rem;
-            margin-bottom: 0.5rem;
+            box-shadow: 0 10px 26px rgba(37, 99, 235, 0.45);
         }
 
-        .app-logo-icon {
-            width: 42px;
-            height: 42px;
-            color: var(--accent-color);
-            filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.4));
+        .brand-logo-icon svg {
+            width: 24px;
+            height: 24px;
+            color: #ffffff;
         }
 
-        .login-box {
-            background-color: var(--sidebar-bg);
+        .brand-logo-text strong {
+            display: block;
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+
+        .brand-logo-text span {
+            font-size: 0.78rem;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .brand-hero {
+            position: relative;
+            z-index: 1;
+            max-width: 460px;
+        }
+
+        .brand-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 0.38rem 0.85rem;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #bfdbfe;
+            margin-bottom: 1.4rem;
+        }
+
+        .brand-hero h2 {
+            font-size: 2.3rem;
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -0.7px;
+            margin-bottom: 1rem;
+        }
+
+        .brand-hero p {
+            font-size: 0.98rem;
+            color: #cbd5e1;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+
+        .brand-features {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.9rem;
+        }
+
+        .feature-chip {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.75rem 0.95rem;
+            border-radius: 13px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+
+        .feature-chip svg {
+            width: 18px;
+            height: 18px;
+            color: #60a5fa;
+            flex-shrink: 0;
+        }
+
+        .brand-footer {
+            position: relative;
+            z-index: 1;
+            font-size: 0.78rem;
+            color: #64748b;
+        }
+
+        /* Painel Direito - Formulário */
+        .login-panel {
+            display: flex;
+            align-items: center;
+            justify-content: center;
             padding: 2.5rem;
-            border-radius: 16px;
-            border: 1px solid var(--card-border);
+        }
+
+        .login-card {
             width: 100%;
-            max-width: 400px;
-            text-align: center;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-width: 430px;
+            background: #ffffff;
+            border: 1px solid #e5eaf2;
+            border-radius: 22px;
+            padding: 2.5rem;
+            box-shadow: 0 22px 50px -15px rgba(15, 23, 42, 0.12);
         }
 
-        .login-box h1 { 
-            margin: 0; 
-            font-size: 1.6rem; 
-            font-weight: 700; 
-            color: var(--text-primary); 
-            letter-spacing: 0.5px;
+        .mobile-brand {
+            display: none;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
         }
 
-        .login-box p { 
-            margin-top: 0.25rem; 
-            margin-bottom: 2rem; 
-            color: var(--text-secondary); 
-            font-size: 0.9rem; 
+        .login-card h1 {
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.4px;
+            margin-bottom: 0.35rem;
+        }
+
+        .login-subtitle {
+            color: #64748b;
+            font-size: 0.88rem;
+            margin-bottom: 2rem;
         }
 
         .input-group {
             display: flex;
             flex-direction: column;
-            gap: 0.5rem;
-            text-align: left;
+            gap: 0.45rem;
             margin-bottom: 1.25rem;
         }
 
         .input-group label {
-            font-size: 0.85rem;
-            font-weight: 500;
-            color: var(--text-secondary);
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #334155;
+        }
+
+        .input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrap .input-icon {
+            position: absolute;
+            left: 0.95rem;
+            width: 17px;
+            height: 17px;
+            color: #94a3b8;
+            pointer-events: none;
         }
 
         .input-group input {
             width: 100%;
-            padding: 0.8rem 1rem;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 8px;
-            color: var(--text-primary);
-            box-sizing: border-box;
-            font-family: inherit;
-            transition: all 0.3s ease;
+            padding: 0.82rem 1rem 0.82rem 2.75rem;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            color: #0f172a;
+            font-size: 0.92rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
         }
 
         .input-group input:focus {
-            border-color: var(--accent-color);
             outline: none;
+            background: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.16);
         }
 
-        .login-actions { 
-            display: flex; 
-            flex-direction: column; 
-            gap: 0.75rem; 
-            margin-top: 1.75rem; 
-        }
-
-        .primary-btn {
-            background: var(--accent-color);
-            color: white;
-            padding: 0.85rem 1.2rem;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.95rem;
-            cursor: pointer;
+        .toggle-pass-btn {
+            position: absolute;
+            right: 0.65rem;
+            background: transparent;
             border: none;
-            transition: all 0.2s;
-            font-family: inherit;
+            color: #64748b;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 0.5rem;
+        }
+
+        .toggle-pass-btn:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .login-actions {
+            margin-top: 1.6rem;
+        }
+
+        .primary-btn {
             width: 100%;
+            padding: 0.9rem 1.25rem;
+            background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 13px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.55rem;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.32);
+            transition: all 0.2s ease;
         }
 
         .primary-btn:hover {
-            background: var(--accent-hover);
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+            box-shadow: 0 10px 26px rgba(37, 99, 235, 0.44);
+            filter: brightness(1.06);
         }
 
-        .nav-btn {
-            background: transparent;
-            color: var(--text-secondary);
-            border: 1px solid var(--card-border);
-            padding: 0.8rem 1.2rem;
-            border-radius: 8px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-family: inherit;
+        .error-msg {
+            margin-top: 1.1rem;
+            padding: 0.75rem 0.95rem;
+            border-radius: 11px;
+            border: 1px solid transparent;
+            font-size: 0.84rem;
+            font-weight: 600;
+            display: none;
         }
 
-        .nav-btn:hover {
-            color: var(--text-primary);
-            background: rgba(255,255,255,0.05);
-        }
-
-        .error-msg { 
-            color: var(--danger); 
-            margin-top: 1rem; 
-            font-size: 0.85rem; 
-            display: none; 
+        @media (max-width: 900px) {
+            body {
+                grid-template-columns: 1fr;
+            }
+            .brand-panel {
+                display: none;
+            }
+            .mobile-brand {
+                display: flex;
+            }
+            .login-panel {
+                padding: 1.25rem;
+            }
+            .login-card {
+                padding: 2rem 1.5rem;
+            }
         }
     </style>
+</head>
+<body>
+    <section class="brand-panel">
+        <div class="brand-logo">
+            <div class="brand-logo-icon"><i data-lucide="shield-check"></i></div>
+            <div class="brand-logo-text">
+                <strong>FROTA STRSAT</strong>
+                <span>Plataforma de Gestão de Frota</span>
+            </div>
+        </div>
+
+        <div class="brand-hero">
+            <div class="brand-pill">
+                <i data-lucide="sparkles" style="width:14px;height:14px;"></i>
+                Controle Operacional Inteligente
+            </div>
+            <h2>Sua frota sob controle em um só painel.</h2>
+            <p>Gerencie revisões obrigatórias, quilometragem, serviços de guincho, lavagens e relatórios financeiros com rapidez e precisão.</p>
+            <div class="brand-features">
+                <div class="feature-chip"><i data-lucide="wrench"></i> Revisões & Peças</div>
+                <div class="feature-chip"><i data-lucide="map-pin"></i> Telemetria GPS</div>
+                <div class="feature-chip"><i data-lucide="tractor"></i> Sync Astranlog</div>
+                <div class="feature-chip"><i data-lucide="bar-chart-3"></i> Relatórios PDF/CSV</div>
+            </div>
+        </div>
+
+        <div class="brand-footer">
+            FROTA STRSAT • Acesso protegido na nuvem
+        </div>
+    </section>
+
+    <section class="login-panel">
+        <div class="login-card">
+            <div class="mobile-brand">
+                <div class="brand-logo-icon"><i data-lucide="shield-check"></i></div>
+                <div class="brand-logo-text">
+                    <strong style="color:#0f172a;">FROTA STRSAT</strong>
+                    <span>Gestão Inteligente</span>
+                </div>
+            </div>
+
+            <h1>Bem-vindo de volta</h1>
+            <p class="login-subtitle">Entre com suas credenciais para acessar o painel da frota.</p>
+
+            <form id="login-form">
+                <div class="input-group">
+                    <label for="email">E-mail</label>
+                    <div class="input-wrap">
+                        <i data-lucide="mail" class="input-icon"></i>
+                        <input type="email" id="email" placeholder="seu@email.com" autocomplete="email" required>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="password">Senha</label>
+                    <div class="input-wrap">
+                        <i data-lucide="lock" class="input-icon"></i>
+                        <input type="password" id="password" placeholder="Digite sua senha" autocomplete="current-password" style="padding-right: 2.8rem;" required>
+                        <button type="button" class="toggle-pass-btn" id="btn-toggle-pass" title="Mostrar ou ocultar senha">
+                            <i data-lucide="eye" style="width:17px;height:17px;"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="login-actions">
+                    <button type="submit" id="btn-login" class="primary-btn">
+                        <i data-lucide="log-in" style="width: 18px; height: 18px;"></i>
+                        <span>Entrar no Sistema</span>
+                    </button>
+                </div>
+                <div id="login-error" class="error-msg"></div>
+            </form>
+        </div>
+    </section>
 
     <script src="config.js?v=3"></script>
     <script src="auth.js?v=3"></script>
     <script>
         lucide.createIcons();
+        const passInput = document.getElementById('password');
+        const toggleBtn = document.getElementById('btn-toggle-pass');
+        toggleBtn?.addEventListener('click', () => {
+            const isHidden = passInput.type === 'password';
+            passInput.type = isHidden ? 'text' : 'password';
+            toggleBtn.innerHTML = `<i data-lucide="${isHidden ? 'eye-off' : 'eye'}" style="width:17px;height:17px;"></i>`;
+            lucide.createIcons();
+        });
     </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE = 'frota-strsat-v17';
+const CACHE = 'frota-strsat-v20';
 const CORE = [
   './',
   './index.html',

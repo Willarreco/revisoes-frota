@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=7">
+    <link rel="stylesheet" href="style.css?v=9">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="icon-180.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
@@ -21,46 +21,164 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-    <aside class="sidebar">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+    <aside class="sidebar" id="app-sidebar">
         <div class="logo">
-            <i data-lucide="shield-check"></i>
-            <span>FROTA STRSAT</span>
+            <div class="logo-mark">
+                <i data-lucide="shield-check"></i>
+            </div>
+            <div class="logo-text">
+                <span>FROTA STRSAT</span>
+                <small>Gestão Inteligente</small>
+            </div>
+            <button type="button" class="sidebar-close-btn" id="btn-close-sidebar" aria-label="Fechar menu">
+                <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+            </button>
         </div>
-        <ul class="nav-links">
-            <li class="nav-item active" data-view="dashboard"><a href="#" class="nav-link"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a></li>
-            <li class="nav-item" data-view="veiculos"><a href="#" class="nav-link"><i data-lucide="truck"></i><span>Veículos</span></a></li>
-            <li class="nav-item" data-view="manutencao"><a href="#" class="nav-link"><i data-lucide="wrench"></i><span>Manutenções</span></a></li>
-            <li class="nav-item" data-view="guincho"><a href="#" class="nav-link"><i data-lucide="tractor"></i><span>Guincho</span></a></li>
-            <li class="nav-item" data-view="lavagens"><a href="#" class="nav-link"><i data-lucide="droplets"></i><span>Lavagens</span></a></li>
-            <li class="nav-item" data-view="relatorios"><a href="#" class="nav-link"><i data-lucide="bar-chart-3"></i><span>Relatórios</span></a></li>
-            <li class="nav-item" data-view="config"><a href="#" class="nav-link"><i data-lucide="settings"></i><span>Configurações</span></a></li>
-        </ul>
-        <div class="nav-item" style="margin-top: auto;">
-            <a href="#" class="nav-link text-danger" onclick="logout()">
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Principal</div>
+            <ul class="nav-links">
+                <li class="nav-item active" data-view="dashboard" data-subtitle="Visão geral da frota, custos e alertas em tempo real">
+                    <a href="#" class="nav-link">
+                        <i data-lucide="layout-dashboard"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-view="manutencao" data-subtitle="Preenchimento rápido de revisões, peças e histórico">
+                    <a href="#" class="nav-link">
+                        <i data-lucide="wrench"></i>
+                        <span>Manutenções</span>
+                        <span class="nav-badge nav-badge-danger" id="nav-badge-overdue" style="display:none;" title="Revisões vencidas">0</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-view="veiculos" data-subtitle="Cadastro completo, quilometragem e rastreamento GPS">
+                    <a href="#" class="nav-link">
+                        <i data-lucide="truck"></i>
+                        <span>Veículos</span>
+                        <span class="nav-badge" id="nav-badge-vehicles" style="display:none;">0</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="nav-section-label">Operações</div>
+            <ul class="nav-links">
+                <li class="nav-item" data-view="guincho" data-subtitle="Controle de socorros, KM percorrido e sincronização Astranlog">
+                    <a href="#" class="nav-link">
+                        <i data-lucide="tractor"></i>
+                        <span>Guincho</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-view="lavagens" data-subtitle="Registro de higienização, pagamentos e status">
+                    <a href="#" class="nav-link">
+                        <i data-lucide="droplets"></i>
+                        <span>Lavagens</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="nav-section-label">Análise & Sistema</div>
+            <ul class="nav-links">
+                <li class="nav-item" data-view="relatorios" data-subtitle="Indicadores consolidados, gráficos e exportação PDF/CSV">
+                    <a href="#" class="nav-link">
+                        <i data-lucide="bar-chart-3"></i>
+                        <span>Relatórios</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-view="config" data-subtitle="Personalização visual e chave de Inteligência Artificial">
+                    <a href="#" class="nav-link">
+                        <i data-lucide="settings"></i>
+                        <span>Configurações</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="#" class="nav-link nav-logout" onclick="logout()">
                 <i data-lucide="log-out"></i>
-                <span>Sair</span>
+                <span>Sair do Sistema</span>
             </a>
         </div>
     </aside>
 
     <main class="main-content">
-        <header>
-            <div style="display: flex; align-items: center; gap: 1.5rem;">
-                <div class="page-title"><h1 id="view-title">Dashboard</h1></div>
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="mobile-menu-btn" id="btn-mobile-menu" aria-label="Abrir menu">
+                    <i data-lucide="menu" style="width: 22px; height: 22px;"></i>
+                </button>
+                <div class="page-title">
+                    <h1 id="view-title">Dashboard</h1>
+                    <span class="page-subtitle" id="view-subtitle">Visão geral da frota, custos e alertas em tempo real</span>
+                </div>
             </div>
-            <div class="user-profile">
-                <div class="user-info"><span class="user-name">Administrador</span><span class="user-role">admin@empresa.com</span></div>
-                <div class="avatar">AD</div>
+
+            <div class="topbar-right">
+                <div class="global-search-wrap" id="global-search-wrap">
+                    <i data-lucide="search" class="global-search-icon"></i>
+                    <input type="text" id="global-quick-search" class="global-search-input" placeholder="Buscar placa ou veículo..." autocomplete="off">
+                    <div class="global-search-results" id="global-search-results" style="display:none;"></div>
+                </div>
+
+                <button type="button" class="btn btn-primary topbar-cta" id="btn-topbar-new-maint" title="Registrar nova revisão">
+                    <i data-lucide="plus" style="width: 17px; height: 17px;"></i>
+                    <span>Nova Revisão</span>
+                </button>
+
+                <div class="user-profile" id="header-user-profile">
+                    <div class="user-info">
+                        <span class="user-name" id="header-user-name">Administrador</span>
+                        <span class="user-role" id="header-user-email">admin@empresa.com</span>
+                    </div>
+                    <div class="avatar" id="header-user-avatar">AD</div>
+                </div>
             </div>
         </header>
 
         <div class="container">
             <!-- DASHBOARD -->
             <section id="dashboard" class="view-section active">
+                <!-- Atalhos Rápidos -->
+                <div class="quick-actions-grid mb-4">
+                    <button type="button" class="quick-action-card qa-blue" id="qa-nova-revisao">
+                        <div class="qa-icon"><i data-lucide="wrench"></i></div>
+                        <div class="qa-text">
+                            <strong>Nova Revisão</strong>
+                            <span>Lançar placa, KM e serviços</span>
+                        </div>
+                        <i data-lucide="arrow-right" class="qa-arrow"></i>
+                    </button>
+                    <button type="button" class="quick-action-card qa-indigo" id="qa-novo-veiculo">
+                        <div class="qa-icon"><i data-lucide="truck"></i></div>
+                        <div class="qa-text">
+                            <strong>Novo Veículo</strong>
+                            <span>Cadastrar placa na frota</span>
+                        </div>
+                        <i data-lucide="arrow-right" class="qa-arrow"></i>
+                    </button>
+                    <button type="button" class="quick-action-card qa-emerald" id="qa-novo-guincho">
+                        <div class="qa-icon"><i data-lucide="tractor"></i></div>
+                        <div class="qa-text">
+                            <strong>Novo Guincho</strong>
+                            <span>Registrar atendimento</span>
+                        </div>
+                        <i data-lucide="arrow-right" class="qa-arrow"></i>
+                    </button>
+                    <button type="button" class="quick-action-card qa-cyan" id="qa-nova-lavagem">
+                        <div class="qa-icon"><i data-lucide="droplets"></i></div>
+                        <div class="qa-text">
+                            <strong>Nova Lavagem</strong>
+                            <span>Lançar higienização</span>
+                        </div>
+                        <i data-lucide="arrow-right" class="qa-arrow"></i>
+                    </button>
+                </div>
+
                 <div class="tabs mb-4" id="dashboard-tabs">
-                    <button class="tab-btn active" data-dash="manutencao">🔧 Manutenções</button>
-                    <button class="tab-btn" data-dash="guincho">🚛 Guincho</button>
-                    <button class="tab-btn" data-dash="lavagens">🚿 Lavagens</button>
+                    <button class="tab-btn active" data-dash="manutencao"><i data-lucide="wrench" style="width:15px;height:15px;"></i> Manutenções</button>
+                    <button class="tab-btn" data-dash="guincho"><i data-lucide="tractor" style="width:15px;height:15px;"></i> Guincho</button>
+                    <button class="tab-btn" data-dash="lavagens"><i data-lucide="droplets" style="width:15px;height:15px;"></i> Lavagens</button>
                 </div>
 
                 <div id="dash-manutencao">
@@ -136,7 +254,10 @@
             <section id="detalhes-veiculo" class="view-section">
                 <div class="card-header mb-4">
                     <div style="display: flex; align-items: center; gap: 1rem;"><button class="btn btn-back" data-target="veiculos"><i data-lucide="arrow-left"></i> Voltar</button><h3 class="card-title">Ficha do Veículo</h3></div>
-                    <button class="btn btn-primary" id="btn-edit-vehicle"><i data-lucide="edit-3"></i> Editar Dados</button>
+                    <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+                        <button class="btn btn-back" id="btn-detail-new-maint"><i data-lucide="wrench"></i> Registrar Revisão</button>
+                        <button class="btn btn-primary" id="btn-edit-vehicle"><i data-lucide="edit-3"></i> Editar Dados</button>
+                    </div>
                 </div>
                 <div class="details-grid">
                     <div class="card vehicle-main-card" style="padding: 2rem; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 200px;">
@@ -156,44 +277,231 @@
 
             <!-- MANUTENCAO -->
             <section id="manutencao" class="view-section">
-                <div class="card-header mb-4">
-                    <h3 class="card-title">Registro de Manutenção</h3>
-                    <div style="display: flex; gap: 0.75rem; align-items: center;">
+                <div class="maint-page-header mb-4">
+                    <div>
+                        <h3 class="card-title" style="font-size: 1.3rem;">Registro de Revisão / Manutenção</h3>
+                        <p class="maint-subtitle">Preencha os dados obrigatórios do veículo e adicione os serviços, peças ou mão de obra.</p>
+                    </div>
+                    <div class="maint-header-actions">
                         <input type="file" id="quote-file-input" accept="image/*" style="display: none;">
-                        <button type="button" class="btn btn-back" id="btn-import-quote" style="border-color: var(--accent-color); color: var(--text-primary); gap: 0.5rem;">
+                        <button type="button" class="btn btn-back maint-ai-btn" id="btn-import-quote">
                             <i data-lucide="sparkles" style="color: var(--accent-color); width: 16px; height: 16px;"></i>
                             <span>Ler Orçamento (IA)</span>
                         </button>
-                        <button class="btn btn-primary" id="save-maintenance"><i data-lucide="save"></i> Finalizar Registro</button>
+                        <button type="button" class="btn btn-back" id="btn-clear-maint" title="Limpar todos os campos">
+                            <i data-lucide="rotate-ccw" style="width: 15px; height: 15px;"></i>
+                            <span>Limpar</span>
+                        </button>
                     </div>
                 </div>
-                <div class="card mb-4">
-                    <div class="form-row">
-                        <div class="form-group"><label>Veículo</label><select class="form-input" id="maint-vehicle-select"></select></div>
-                        <div class="form-group"><label>KM no Momento</label><input type="text" inputmode="decimal" class="form-input" placeholder="0"></div>
-                        <div class="form-group"><label>Data</label><input type="date" class="form-input"></div>
+
+                <!-- Banner de Modo de Edição -->
+                <div id="maint-edit-banner" class="maint-edit-banner mb-4" style="display: none;">
+                    <div class="maint-edit-banner-info">
+                        <i data-lucide="edit-3" style="width: 18px; height: 18px;"></i>
+                        <span id="maint-edit-banner-text">Editando registro de manutenção existente</span>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-back" id="btn-cancel-maint-edit">
+                        <i data-lucide="x" style="width: 14px; height: 14px;"></i> Cancelar Edição
+                    </button>
+                </div>
+
+                <!-- PASSO 1: DADOS OBRIGATÓRIOS -->
+                <div class="card mb-4 maint-step-card">
+                    <div class="maint-step-header">
+                        <div class="maint-step-badge">1</div>
+                        <div>
+                            <h4 class="maint-step-title">Dados Obrigatórios da Revisão</h4>
+                            <p class="maint-step-desc">Selecione a <strong>Placa</strong>, informe o <strong>KM</strong> e a <strong>Data</strong> para registrar.</p>
+                        </div>
+                        <span class="maint-required-pill">* Campos obrigatórios</span>
+                    </div>
+
+                    <div class="maint-required-grid mt-4">
+                        <!-- Placa / Veículo com busca -->
+                        <div class="form-group maint-field" id="maint-field-vehicle">
+                            <label for="maint-vehicle-search">Placa / Veículo <span class="req-star">*</span></label>
+                            <div class="vehicle-combobox" id="maint-vehicle-combobox">
+                                <div class="vehicle-combobox-input-wrap">
+                                    <i data-lucide="search" class="combobox-icon"></i>
+                                    <input type="text" id="maint-vehicle-search" class="form-input" placeholder="Digite a placa ou modelo (ex: SFX2I09)..." autocomplete="off">
+                                    <button type="button" class="combobox-clear-btn" id="maint-vehicle-clear" title="Limpar seleção" style="display: none;">&times;</button>
+                                    <button type="button" class="combobox-toggle-btn" id="maint-vehicle-toggle" title="Abrir lista de placas">
+                                        <i data-lucide="chevron-down" style="width: 16px; height: 16px;"></i>
+                                    </button>
+                                </div>
+                                <div class="vehicle-combobox-dropdown" id="maint-vehicle-dropdown" style="display: none;"></div>
+                            </div>
+                            <select class="form-input" id="maint-vehicle-select" style="display: none;" required></select>
+                            <span class="field-error-msg" id="maint-vehicle-error"></span>
+                        </div>
+
+                        <!-- KM no Momento -->
+                        <div class="form-group maint-field" id="maint-field-km">
+                            <div class="label-with-action">
+                                <label for="maint-km-input">KM no Momento <span class="req-star">*</span></label>
+                                <button type="button" class="field-quick-btn" id="btn-use-current-km" style="display: none;">Usar KM atual</button>
+                            </div>
+                            <div class="input-with-suffix">
+                                <input type="text" inputmode="decimal" id="maint-km-input" class="form-input" placeholder="Ex: 45.200" autocomplete="off" required>
+                                <span class="input-suffix">km</span>
+                            </div>
+                            <span class="field-hint-msg" id="maint-km-hint"></span>
+                            <span class="field-error-msg" id="maint-km-error"></span>
+                        </div>
+
+                        <!-- Data da Revisão -->
+                        <div class="form-group maint-field" id="maint-field-date">
+                            <div class="label-with-action">
+                                <label for="maint-date-input">Data da Revisão <span class="req-star">*</span></label>
+                                <div class="date-quick-btns">
+                                    <button type="button" class="field-quick-btn" id="btn-maint-date-today">Hoje</button>
+                                    <button type="button" class="field-quick-btn" id="btn-maint-date-yesterday">Ontem</button>
+                                </div>
+                            </div>
+                            <input type="date" id="maint-date-input" class="form-input" required>
+                            <span class="field-error-msg" id="maint-date-error"></span>
+                        </div>
+                    </div>
+
+                    <!-- Resumo do Veículo Selecionado -->
+                    <div id="maint-vehicle-summary" class="maint-vehicle-summary" style="display: none;">
+                        <div class="mvs-plate" id="mvs-plate">---</div>
+                        <div class="mvs-info">
+                            <strong id="mvs-model">---</strong>
+                            <span id="mvs-meta">---</span>
+                        </div>
+                        <div class="mvs-stats">
+                            <div class="mvs-stat">
+                                <span class="mvs-stat-label">KM Atual</span>
+                                <span class="mvs-stat-value" id="mvs-current-km">0 km</span>
+                            </div>
+                            <div class="mvs-stat">
+                                <span class="mvs-stat-label">Última Revisão</span>
+                                <span class="mvs-stat-value" id="mvs-last-maint">Nenhuma</span>
+                            </div>
+                            <div class="mvs-stat">
+                                <span class="mvs-stat-label">Rodado desde revisão</span>
+                                <span class="mvs-stat-value" id="mvs-since-last">---</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
+
+                <!-- PASSO 2: SERVIÇOS (TUDO EM UMA ÚNICA ABA) -->
+                <div class="card mb-4 maint-step-card">
+                    <div class="maint-step-header">
+                        <div class="maint-step-badge">2</div>
+                        <div>
+                            <h4 class="maint-step-title">Serviços</h4>
+                            <p class="maint-step-desc">Informe tudo o que foi feito na revisão (incluindo peças e mão de obra) e o <strong>valor (R$)</strong>.</p>
+                        </div>
+                        <span class="tab-btn active" style="margin-left: auto; pointer-events: none; padding: 0.42rem 0.9rem; font-size: 0.8rem;">
+                            <i data-lucide="wrench" style="width: 14px; height: 14px;"></i>
+                            Serviços <span class="tab-count" id="count-tab-services">0</span>
+                        </span>
+                    </div>
+
+                    <!-- Atalhos Rápidos -->
+                    <div class="maint-presets-wrap mt-4">
+                        <span class="maint-presets-label"><i data-lucide="zap" style="width: 13px; height: 13px;"></i> Atalhos rápidos:</span>
+                        <div class="maint-presets-chips" id="maint-presets-chips">
+                            <button type="button" class="preset-chip" data-desc="Revisão Preventiva">Revisão Preventiva</button>
+                            <button type="button" class="preset-chip" data-desc="Troca de Óleo e Filtro">Troca de Óleo e Filtro</button>
+                            <button type="button" class="preset-chip" data-desc="Alinhamento e Balanceamento">Alinhamento e Balanceamento</button>
+                            <button type="button" class="preset-chip" data-desc="Troca de Pastilhas de Freio">Pastilhas de Freio</button>
+                            <button type="button" class="preset-chip" data-desc="Filtro de Óleo">Filtro de Óleo</button>
+                            <button type="button" class="preset-chip" data-desc="Filtro de Ar / Combustível">Filtro de Ar/Comb.</button>
+                            <button type="button" class="preset-chip" data-desc="Troca de Pneus">Pneus</button>
+                            <button type="button" class="preset-chip" data-desc="Troca de Bateria">Bateria</button>
+                            <button type="button" class="preset-chip" data-desc="Mão de Obra Mecânica">Mão de Obra</button>
+                        </div>
+                    </div>
+
+                    <!-- Barra de Adição Rápida de Serviço + Valor -->
+                    <div class="maint-quick-add mt-4">
+                        <div class="maint-quick-inputs">
+                            <input type="text" id="maint-quick-desc" class="form-input" placeholder="Descreva o serviço feito (ex: Troca de óleo, pastilha, mão de obra)...">
+                            <div class="input-with-prefix maint-price-wrap">
+                                <span class="input-prefix">R$</span>
+                                <input type="text" inputmode="decimal" id="maint-quick-price" class="form-input" placeholder="0,00">
+                            </div>
+                            <button type="button" class="btn btn-primary maint-quick-btn" id="btn-maint-quick-add">
+                                <i data-lucide="plus" style="width: 16px; height: 16px;"></i> Adicionar Serviço
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Lista Única de Serviços -->
+                    <div class="table-container mt-4">
+                        <table class="maint-items-table">
+                            <thead>
+                                <tr>
+                                    <th>Serviço Realizado (incl. peças e mão de obra)</th>
+                                    <th style="width: 200px;">Valor (R$)</th>
+                                    <th style="width: 70px; text-align: center;">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="maint-items-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PASSO 3: RESUMO E FINALIZAÇÃO -->
+                <div class="card mb-4 maint-footer-card">
+                    <div class="maint-checklist" id="maint-checklist">
+                        <span class="check-pill" id="chk-vehicle"><i data-lucide="circle"></i> Placa</span>
+                        <span class="check-pill" id="chk-km"><i data-lucide="circle"></i> KM</span>
+                        <span class="check-pill" id="chk-date"><i data-lucide="circle"></i> Data</span>
+                        <span class="check-pill" id="chk-items"><i data-lucide="circle"></i> Serviços</span>
+                    </div>
+                    <div class="maint-footer-right">
+                        <div class="maint-subtotals">
+                            <span>Serviços lançados: <strong id="maint-items-count">0</strong></span>
+                        </div>
+                        <div class="maint-total-box">
+                            <span class="maint-total-label">Total da Revisão</span>
+                            <span class="maint-total-value" id="maint-total-price">R$ 0,00</span>
+                        </div>
+                        <div class="maint-submit-actions">
+                            <button type="button" class="btn btn-back" id="save-maintenance-and-new" title="Salva esta revisão e limpa para preencher a próxima">
+                                <i data-lucide="plus-circle" style="width: 16px; height: 16px;"></i> Salvar e Nova
+                            </button>
+                            <button type="button" class="btn btn-primary" id="save-maintenance">
+                                <i data-lucide="check-circle" style="width: 16px; height: 16px;"></i> Finalizar Registro
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HISTÓRICO RECENTE NA PRÓPRIA TELA -->
                 <div class="card">
-                    <div class="tabs" id="maint-tabs">
-                        <button class="tab-btn active" data-tab="services">Serviços</button>
-                        <button class="tab-btn" data-tab="parts">Peças</button>
-                        <button class="tab-btn" data-tab="labor">Mão de obra</button>
+                    <div class="card-header mb-4" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <div>
+                            <h3 class="card-title">Revisões Registradas</h3>
+                            <p class="maint-subtitle" style="margin-top: 0.15rem;">Últimas manutenções lançadas na frota — clique para editar ou duplicar.</p>
+                        </div>
+                        <div class="search-box" style="width: 280px;">
+                            <input type="text" id="search-maint-history" class="form-input" placeholder="Buscar placa, veículo ou serviço...">
+                        </div>
                     </div>
-                    <div class="table-container mt-4" id="services-table-container">
-                        <table><thead><tr><th>Descrição do Serviço</th><th>Valor (R$)</th><th>Ação</th></tr></thead><tbody id="maint-services-body"></tbody></table>
-                        <button type="button" class="btn btn-sm mt-4" id="add-service-row"><i data-lucide="plus"></i> Adicionar Serviço</button>
-                    </div>
-                    <div class="table-container mt-4" id="parts-table-container" style="display:none;">
-                        <table><thead><tr><th>Nome da Peça</th><th>Valor (R$)</th><th>Ação</th></tr></thead><tbody id="maint-parts-body"></tbody></table>
-                        <button type="button" class="btn btn-sm mt-4" id="add-part-row"><i data-lucide="plus"></i> Adicionar Peça</button>
-                    </div>
-                    <div class="table-container mt-4" id="labor-table-container" style="display:none;">
-                        <table><thead><tr><th>Descrição da Mão de Obra</th><th>Valor (R$)</th><th>Ação</th></tr></thead><tbody id="maint-labor-body"></tbody></table>
-                        <button type="button" class="btn btn-sm mt-4" id="add-labor-row"><i data-lucide="plus"></i> Adicionar Mão de obra</button>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Placa</th>
+                                    <th>Veículo</th>
+                                    <th>KM</th>
+                                    <th>Serviços / Itens</th>
+                                    <th>Valor</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="maint-history-list"></tbody>
+                        </table>
                     </div>
                 </div>
-                <div class="card mt-4" style="text-align: right;"><span style="font-size: 1.2rem; font-weight: 700;">Total da Ordem: <span id="maint-total-price">R$ 0,00</span></span></div>
             </section>
 
             <!-- GUINCHO -->
@@ -326,10 +634,10 @@
             <!-- RELATORIOS -->
             <section id="relatorios" class="view-section">
                 <div class="tabs mb-4" id="relatorio-tabs">
-                    <button class="tab-btn active" data-relatorio="manutencao">🔧 Manutenções</button>
-                    <button class="tab-btn" data-relatorio="guincho">🚛 Guincho</button>
-                    <button class="tab-btn" data-relatorio="lavagens">🚿 Lavagens</button>
-                    <button class="tab-btn" data-relatorio="consolidado">📊 Visão Geral Consolidada</button>
+                    <button class="tab-btn active" data-relatorio="manutencao"><i data-lucide="wrench" style="width:15px;height:15px;"></i> Manutenções</button>
+                    <button class="tab-btn" data-relatorio="guincho"><i data-lucide="tractor" style="width:15px;height:15px;"></i> Guincho</button>
+                    <button class="tab-btn" data-relatorio="lavagens"><i data-lucide="droplets" style="width:15px;height:15px;"></i> Lavagens</button>
+                    <button class="tab-btn" data-relatorio="consolidado"><i data-lucide="pie-chart" style="width:15px;height:15px;"></i> Visão Consolidada</button>
                 </div>
 
                 <!-- Relatório de Manutenções -->
@@ -833,7 +1141,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js?v=3"></script>
     <script src="auth.js?v=3"></script>
-    <script src="script_app.js?v=31"></script>
+    <script src="script_app.js?v=34"></script>
     <script>lucide.createIcons();</script>
 </body>
 </html>

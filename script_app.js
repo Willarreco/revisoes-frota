@@ -28,6 +28,23 @@ function fmtNum(v) {
     return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function formatDateBR(dateStr) {
+    if (!dateStr) return '---';
+    const isoMatch = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+    const d = new Date(dateStr);
+    return isNaN(d.getTime()) ? String(dateStr) : d.toLocaleDateString('pt-BR');
+}
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 // --- SISTEMA DE NOTIFICAÇÕES TOAST ---
 function showToast(message, type = 'info', duration = 3800) {
     const container = document.getElementById('toast-container');
@@ -405,26 +422,16 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     const BG_COLORS = [
-        { bg: '#0b111e', sidebar: '#0f172a' }, // Default Navy
-        { bg: '#000000', sidebar: '#111111' }, // Pure Black
-        { bg: '#121212', sidebar: '#1e1e1e' }, // Material Dark
-        { bg: '#0f172a', sidebar: '#1e293b' }, // Slate
-        { bg: '#111827', sidebar: '#1f2937' }, // Gray
-        { bg: '#171717', sidebar: '#262626' }, // Neutral
-        { bg: '#18181b', sidebar: '#27272a' }, // Zinc
-        { bg: '#2e1065', sidebar: '#3b0764' }, // Purple
-        { bg: '#1e1b4b', sidebar: '#312e81' }, // Indigo
-        { bg: '#020617', sidebar: '#0f172a' }, // Deep Slate
-        { bg: '#064e3b', sidebar: '#022c22' }, // Emerald
-        { bg: '#14532d', sidebar: '#052e16' }, // Green
-        { bg: '#450a0a', sidebar: '#7f1d1d' }, // Red
-        { bg: '#4c0519', sidebar: '#881337' }, // Rose
-        { bg: '#7c2d12', sidebar: '#9a3412' }, // Orange
-        { bg: '#451a03', sidebar: '#78350f' }, // Amber
-        { bg: '#172554', sidebar: '#1e3a8a' }, // Blue
-        { bg: '#082f49', sidebar: '#0c4a6e' }, // Sky
-        { bg: '#164e63', sidebar: '#155e75' }, // Cyan
-        { bg: '#134e4a', sidebar: '#115e59' }  // Teal
+        { bg: '#f4f6fb', sidebar: '#0f172a', sidebarEnd: '#111c33' }, // Padrão Executivo (Cool Slate)
+        { bg: '#f8fafc', sidebar: '#1e293b', sidebarEnd: '#0f172a' }, // Gelo & Grafite
+        { bg: '#f0f7ff', sidebar: '#0f2544', sidebarEnd: '#172554' }, // Azul Suave
+        { bg: '#f0fdf4', sidebar: '#064e3b', sidebarEnd: '#022c22' }, // Esmeralda Suave
+        { bg: '#faf5ff', sidebar: '#2e1065', sidebarEnd: '#1e1b4b' }, // Violeta Suave
+        { bg: '#fffbeb', sidebar: '#1c1917', sidebarEnd: '#292524' }, // Areia & Carvão
+        { bg: '#f1f5f9', sidebar: '#111827', sidebarEnd: '#1f2937' }, // Cinza Neutro
+        { bg: '#ecfeff', sidebar: '#164e63', sidebarEnd: '#083344' }, // Ciano Suave
+        { bg: '#0f172a', sidebar: '#020617', sidebarEnd: '#0f172a' }, // Dark Navy
+        { bg: '#111827', sidebar: '#030712', sidebarEnd: '#111827' }  // Dark Graphite
     ];
 
     const BG_IMAGES = [
@@ -434,6 +441,12 @@ document.addEventListener('DOMContentLoaded', () => {
         'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&q=80',
         'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&q=80'
     ];
+
+    function applyAccentColor(color) {
+        document.documentElement.style.setProperty('--accent-color', color);
+        document.documentElement.style.setProperty('--primary', color);
+        document.documentElement.style.setProperty('--accent-gradient', `linear-gradient(135deg, ${color} 0%, ${color}dd 100%)`);
+    }
 
     function applyBgImage(imgSrc) {
         if (imgSrc === 'none') {
@@ -452,13 +465,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function initTheme() {
-        const savedColor = localStorage.getItem('fleetThemeColor') || '#3b82f6';
-        document.documentElement.style.setProperty('--accent-color', savedColor);
+        const savedColor = localStorage.getItem('fleetThemeColor') || '#2563eb';
+        applyAccentColor(savedColor);
 
-        const savedBgStr = localStorage.getItem('fleetBgColor');
-        const savedBg = savedBgStr ? JSON.parse(savedBgStr) : { bg: '#0b111e', sidebar: '#0f172a' };
+        const savedBgStr = localStorage.getItem('fleetThemeV3Bg');
+        const savedBg = savedBgStr ? JSON.parse(savedBgStr) : BG_COLORS[0];
         document.documentElement.style.setProperty('--bg-color', savedBg.bg);
         document.documentElement.style.setProperty('--sidebar-bg', savedBg.sidebar);
+        document.documentElement.style.setProperty('--sidebar-bg-end', savedBg.sidebarEnd || savedBg.sidebar);
 
         const savedBgImage = localStorage.getItem('fleetBgImage');
         if (savedBgImage) applyBgImage(savedBgImage);
@@ -470,7 +484,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 div.className = `color-option ${color === savedColor ? 'active' : ''}`;
                 div.style.backgroundColor = color;
                 div.addEventListener('click', () => {
-                    document.documentElement.style.setProperty('--accent-color', color);
+                    applyAccentColor(color);
                     localStorage.setItem('fleetThemeColor', color);
                     container.querySelectorAll('.color-option').forEach(el => el.classList.remove('active'));
                     div.classList.add('active');
@@ -483,12 +497,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (bgContainer) {
             BG_COLORS.forEach(colorObj => {
                 const div = document.createElement('div');
-                div.className = `color-option ${colorObj.bg === savedBg.bg ? 'active' : ''}`;
-                div.style.backgroundColor = colorObj.bg;
+                div.className = `color-option ${colorObj.bg === savedBg.bg && colorObj.sidebar === savedBg.sidebar ? 'active' : ''}`;
+                div.style.background = `linear-gradient(135deg, ${colorObj.sidebar} 50%, ${colorObj.bg} 50%)`;
+                div.style.border = '2px solid #cbd5e1';
                 div.addEventListener('click', () => {
                     document.documentElement.style.setProperty('--bg-color', colorObj.bg);
                     document.documentElement.style.setProperty('--sidebar-bg', colorObj.sidebar);
-                    localStorage.setItem('fleetBgColor', JSON.stringify(colorObj));
+                    document.documentElement.style.setProperty('--sidebar-bg-end', colorObj.sidebarEnd || colorObj.sidebar);
+                    localStorage.setItem('fleetThemeV3Bg', JSON.stringify(colorObj));
                     bgContainer.querySelectorAll('.color-option').forEach(el => el.classList.remove('active'));
                     div.classList.add('active');
                 });
@@ -544,10 +560,25 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     initTheme();
 
-    // Navigation Logic
+    // Navigation Logic + Mobile Sidebar Drawer
     const navItems = document.querySelectorAll('.nav-item');
     const sections = document.querySelectorAll('.view-section');
     const viewTitle = document.getElementById('view-title');
+    const viewSubtitle = document.getElementById('view-subtitle');
+    const appSidebar = document.getElementById('app-sidebar');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+
+    function closeMobileSidebar() {
+        appSidebar?.classList.remove('mobile-open');
+        sidebarOverlay?.classList.remove('active');
+    }
+
+    document.getElementById('btn-mobile-menu')?.addEventListener('click', () => {
+        appSidebar?.classList.add('mobile-open');
+        sidebarOverlay?.classList.add('active');
+    });
+    document.getElementById('btn-close-sidebar')?.addEventListener('click', closeMobileSidebar);
+    sidebarOverlay?.addEventListener('click', closeMobileSidebar);
 
     function navigateTo(viewId) {
         const item = document.querySelector(`[data-view="${viewId}"]`);
@@ -561,16 +592,28 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetSection) {
             targetSection.classList.add('active');
             viewTitle.textContent = item.querySelector('span').textContent;
+            if (viewSubtitle) {
+                viewSubtitle.textContent = item.getAttribute('data-subtitle') || '';
+            }
         }
+        closeMobileSidebar();
+        document.querySelector('.main-content')?.scrollTo({ top: 0, behavior: 'auto' });
         window.scrollTo(0, 0);
 
         if (viewId === 'veiculos') renderVehicles(document.getElementById('search-veiculos')?.value || '');
+        if (viewId === 'manutencao') {
+            if (typeof renderMaintHistory === 'function') renderMaintHistory();
+            if (typeof updateMaintChecklist === 'function') updateMaintChecklist();
+        }
     }
 
     navItems.forEach(item => {
         item.addEventListener('click', (e) => {
             const viewId = item.getAttribute('data-view');
-            if (viewId) navigateTo(viewId);
+            if (viewId) {
+                e.preventDefault();
+                navigateTo(viewId);
+            }
         });
     });
 
@@ -582,8 +625,96 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Dashboard stat shortcuts (only in #dashboard section)
-    document.querySelectorAll('#dashboard .stat-card').forEach(card => {
+    // Topbar & Dashboard Quick Actions
+    function openNewMaintenanceQuick() {
+        navigateTo('manutencao');
+        setTimeout(() => document.getElementById('maint-vehicle-search')?.focus(), 120);
+    }
+
+    document.getElementById('btn-topbar-new-maint')?.addEventListener('click', openNewMaintenanceQuick);
+    document.getElementById('qa-nova-revisao')?.addEventListener('click', openNewMaintenanceQuick);
+    document.getElementById('qa-novo-veiculo')?.addEventListener('click', () => {
+        if (typeof openModal === 'function') openModal();
+    });
+    document.getElementById('qa-novo-guincho')?.addEventListener('click', () => {
+        navigateTo('guincho');
+        setTimeout(() => document.getElementById('btn-novo-guincho')?.click(), 120);
+    });
+    document.getElementById('qa-nova-lavagem')?.addEventListener('click', () => {
+        navigateTo('lavagens');
+        setTimeout(() => document.getElementById('btn-novo-lavagem')?.click(), 120);
+    });
+
+    // Global Quick Search (Header)
+    const globalSearchInput = document.getElementById('global-quick-search');
+    const globalSearchResults = document.getElementById('global-search-results');
+    const globalSearchWrap = document.getElementById('global-search-wrap');
+
+    function renderGlobalSearchResults(query) {
+        if (!globalSearchResults) return;
+        const q = (query || '').trim().toLowerCase();
+        if (!q) {
+            globalSearchResults.style.display = 'none';
+            return;
+        }
+        const cleanQ = q.replace(/[^a-z0-9]/g, '');
+        const matches = vehicles.filter(v => {
+            const text = `${v.plate} ${v.brand} ${v.model} ${v.year}`.toLowerCase();
+            return text.includes(q) || (cleanQ && (v.plate || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(cleanQ));
+        }).slice(0, 7);
+
+        if (matches.length === 0) {
+            globalSearchResults.innerHTML = `<div class="vco-empty">Nenhum veículo encontrado para "${escapeHtml(query)}".</div>`;
+        } else {
+            globalSearchResults.innerHTML = matches.map(v => `
+                <div class="gsr-item">
+                    <div class="gsr-main" data-action="details" data-id="${escapeHtml(v.id)}">
+                        <span class="vco-plate">${escapeHtml(v.plate)}</span>
+                        <div class="gsr-info">
+                            <strong>${escapeHtml(`${v.brand || ''} ${v.model || ''}`.trim())}</strong>
+                            <span>${fmtKm(v.km)} km • ${escapeHtml(v.status || 'Ativo')}</span>
+                        </div>
+                    </div>
+                    <div class="gsr-actions">
+                        <button type="button" class="gsr-btn" data-action="details" data-id="${escapeHtml(v.id)}">Ficha</button>
+                        <button type="button" class="gsr-btn gsr-btn-primary" data-action="maint" data-id="${escapeHtml(v.id)}">Revisar</button>
+                    </div>
+                </div>
+            `).join('');
+
+            globalSearchResults.querySelectorAll('[data-action]').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const action = el.getAttribute('data-action');
+                    const id = el.getAttribute('data-id');
+                    const found = vehicles.find(x => String(x.id) === String(id));
+                    globalSearchResults.style.display = 'none';
+                    if (globalSearchInput) globalSearchInput.value = '';
+                    if (!found) return;
+                    if (action === 'maint') {
+                        window.iniciarRevisaoPeloModal(found.id);
+                    } else {
+                        window.showVehicleDetails(found);
+                    }
+                });
+            });
+        }
+        globalSearchResults.style.display = 'block';
+    }
+
+    globalSearchInput?.addEventListener('input', (e) => renderGlobalSearchResults(e.target.value));
+    globalSearchInput?.addEventListener('focus', (e) => {
+        if (e.target.value.trim()) renderGlobalSearchResults(e.target.value);
+    });
+    document.addEventListener('click', (e) => {
+        if (globalSearchWrap && !globalSearchWrap.contains(e.target) && globalSearchResults) {
+            globalSearchResults.style.display = 'none';
+        }
+    });
+
+    // Dashboard stat shortcuts (exclude cards that open dedicated modals!)
+    document.querySelectorAll('#dash-manutencao .stat-card:not(.clickable)').forEach(card => {
+        card.style.cursor = 'pointer';
         card.addEventListener('click', () => navigateTo('veiculos'));
     });
 
@@ -598,9 +729,31 @@ document.addEventListener('DOMContentLoaded', () => {
     let activities = [];
     let editingVehicleId = null;
 
+    function updateHeaderUserProfile(user) {
+        if (!user) return;
+        const email = user.email || '';
+        const nameEl = document.getElementById('header-user-name');
+        const emailEl = document.getElementById('header-user-email');
+        const avatarEl = document.getElementById('header-user-avatar');
+
+        const rawName = user.user_metadata?.full_name || user.user_metadata?.name || (email ? email.split('@')[0] : 'Administrador');
+        const prettyName = rawName
+            .replace(/[._-]+/g, ' ')
+            .split(' ')
+            .filter(Boolean)
+            .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(' ');
+        const initials = prettyName.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'AD';
+
+        if (nameEl) nameEl.textContent = prettyName;
+        if (emailEl) emailEl.textContent = email || 'Administrador';
+        if (avatarEl) avatarEl.textContent = initials;
+    }
+
     async function checkAuthAndLoad() {
         const session = await window.checkSession();
         if (session) {
+            updateHeaderUserProfile(session.user);
             await fetchInitialData();
         }
     }
@@ -684,8 +837,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 vehicle: m.veiculos ? m.veiculos.modelo : 'Desconhecido',
                 plate: m.veiculos ? (m.veiculos.placa || '').toUpperCase() : '---',
                 service: m.servico,
-                date: new Date(m.data).toLocaleDateString('pt-BR'),
-                cost: parseFloat(m.custo),
+                date: formatDateBR(m.data),
+                rawDate: m.data ? String(m.data).slice(0, 10) : '',
+                cost: parseFloat(m.custo) || 0,
                 status: m.status,
                 km: m.km_momento,
                 vehicle_id: m.veiculo_id
@@ -773,6 +927,17 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const elOverdue = document.getElementById('stat-overdue');
         if(elOverdue) elOverdue.textContent = overdue;
+
+        const navBadgeOverdue = document.getElementById('nav-badge-overdue');
+        if (navBadgeOverdue) {
+            navBadgeOverdue.textContent = overdue;
+            navBadgeOverdue.style.display = overdue > 0 ? 'inline-flex' : 'none';
+        }
+        const navBadgeVehicles = document.getElementById('nav-badge-vehicles');
+        if (navBadgeVehicles) {
+            navBadgeVehicles.textContent = activeCount + maintCount;
+            navBadgeVehicles.style.display = (activeCount + maintCount) > 0 ? 'inline-flex' : 'none';
+        }
         
         const elNext = document.getElementById('stat-next');
         if(elNext) {
@@ -911,6 +1076,7 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
             activityTable.appendChild(row);
         });
+        if (typeof renderMaintHistory === 'function') renderMaintHistory();
         if (window.lucide) lucide.createIcons();
     };
 
@@ -945,6 +1111,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const vehicle = vehicles.find(v => v.plate === plate);
         if (vehicle) openModal(vehicle);
     });
+    document.getElementById('btn-detail-new-maint')?.addEventListener('click', () => {
+        const plate = document.querySelector('.plate-badge')?.textContent;
+        const vehicle = vehicles.find(v => v.plate === plate);
+        if (vehicle && typeof window.iniciarRevisaoPeloModal === 'function') {
+            window.iniciarRevisaoPeloModal(vehicle.id);
+        }
+    });
 
     document.querySelectorAll('.close-modal').forEach(el => el.addEventListener('click', () => modal.style.display = 'none'));
     
@@ -965,36 +1138,584 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Maintenance
-    let currentServices = [], currentParts = [], currentLabor = [];
+    // ==========================================
+    // MAINTENANCE / REVISÕES (ABA ÚNICA SERVIÇOS)
+    // ==========================================
+    let currentServices = [];
     let editingActivityIndex = null;
-    const servicesBody = document.getElementById('maint-services-body');
-    const partsBody = document.getElementById('maint-parts-body');
-    const laborBody = document.getElementById('maint-labor-body');
+    let comboHighlightIdx = -1;
+
+    const maintSelectEl = document.getElementById('maint-vehicle-select');
+    const maintSearchInput = document.getElementById('maint-vehicle-search');
+    const maintDropdownEl = document.getElementById('maint-vehicle-dropdown');
+    const maintClearVehicleBtn = document.getElementById('maint-vehicle-clear');
+    const maintToggleVehicleBtn = document.getElementById('maint-vehicle-toggle');
+    const maintComboboxEl = document.getElementById('maint-vehicle-combobox');
+    const maintKmInput = document.getElementById('maint-km-input');
+    const maintDateInput = document.getElementById('maint-date-input');
+    const maintItemsBody = document.getElementById('maint-items-body');
+    const maintQuickDesc = document.getElementById('maint-quick-desc');
+    const maintQuickPrice = document.getElementById('maint-quick-price');
+
+    function getLocalISODate(daysOffset = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + daysOffset);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
+    function setMaintFieldError(fieldId, errorId, message) {
+        const field = document.getElementById(fieldId);
+        const errEl = document.getElementById(errorId);
+        if (!field) return;
+        if (message) {
+            field.classList.add('has-error');
+            field.classList.remove('is-valid');
+            if (errEl) errEl.textContent = message;
+        } else {
+            field.classList.remove('has-error');
+            if (errEl) errEl.textContent = '';
+        }
+    }
+
+    function triggerShake(el) {
+        if (!el) return;
+        el.classList.remove('shake-error');
+        void el.offsetWidth;
+        el.classList.add('shake-error');
+    }
+
+    function getAllMaintItems() {
+        return currentServices.map((item, idx) => ({ ...item, idx }));
+    }
+
+    function calcMaintTotals() {
+        const total = currentServices.reduce((s, x) => s + (parseFloat(x.price) || 0), 0);
+        const elCount = document.getElementById('maint-items-count');
+        const elTotal = document.getElementById('maint-total-price');
+
+        if (elCount) elCount.textContent = String(currentServices.length);
+        if (elTotal) elTotal.textContent = `R$ ${total.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+        return { total };
+    }
+
+    function updateMaintKmHint() {
+        const hintEl = document.getElementById('maint-km-hint');
+        if (!hintEl || !maintKmInput) return;
+        const vId = maintSelectEl?.value;
+        const vehicle = vehicles.find(v => String(v.id) === String(vId));
+        const km = parseNum(maintKmInput.value);
+
+        hintEl.className = 'field-hint-msg';
+        hintEl.textContent = '';
+
+        if (!vehicle || isNaN(km) || km <= 0) return;
+
+        const currentKm = parseNum(vehicle.km) || 0;
+        if (currentKm > 0 && km < currentKm) {
+            hintEl.textContent = `Atenção: menor que o KM atual (${fmtKm(currentKm)} km). Se for lançamento retroativo, pode salvar.`;
+            hintEl.classList.add('visible', 'warn');
+        } else if (km > currentKm) {
+            hintEl.textContent = `O KM atual do veículo será atualizado para ${fmtKm(km)} km.`;
+            hintEl.classList.add('visible', 'ok');
+        }
+    }
+
+    function updateMaintChecklist(showMissing = false) {
+        const vId = maintSelectEl?.value || '';
+        const vehicleValid = !!vehicles.find(v => String(v.id) === String(vId));
+        const kmVal = parseNum(maintKmInput?.value);
+        const kmValid = !isNaN(kmVal) && kmVal > 0;
+        const dateValid = !!(maintDateInput?.value && maintDateInput.value.trim());
+        const { total } = calcMaintTotals();
+        const itemsValid = getAllMaintItems().length > 0 && total > 0;
+
+        const setPill = (id, label, isDone) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.toggle('done', isDone);
+            el.classList.toggle('missing', !isDone && showMissing);
+            el.innerHTML = `<i data-lucide="${isDone ? 'check-circle-2' : (showMissing ? 'alert-circle' : 'circle')}"></i> ${label}`;
+        };
+
+        setPill('chk-vehicle', 'Placa', vehicleValid);
+        setPill('chk-km', 'KM', kmValid);
+        setPill('chk-date', 'Data', dateValid);
+        setPill('chk-items', 'Serviços', itemsValid);
+
+        const fieldV = document.getElementById('maint-field-vehicle');
+        const fieldKm = document.getElementById('maint-field-km');
+        const fieldDate = document.getElementById('maint-field-date');
+        if (fieldV && vehicleValid) { fieldV.classList.add('is-valid'); fieldV.classList.remove('has-error'); }
+        if (fieldKm && kmValid) { fieldKm.classList.add('is-valid'); fieldKm.classList.remove('has-error'); }
+        if (fieldDate && dateValid) { fieldDate.classList.add('is-valid'); fieldDate.classList.remove('has-error'); }
+
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function updateMaintVehicleSummary() {
+        const summaryEl = document.getElementById('maint-vehicle-summary');
+        const btnUseKm = document.getElementById('btn-use-current-km');
+        const vId = maintSelectEl?.value;
+        const vehicle = vehicles.find(v => String(v.id) === String(vId));
+
+        if (!vehicle) {
+            if (summaryEl) summaryEl.style.display = 'none';
+            if (btnUseKm) btnUseKm.style.display = 'none';
+            if (maintClearVehicleBtn) maintClearVehicleBtn.style.display = 'none';
+            updateMaintKmHint();
+            updateMaintChecklist();
+            return;
+        }
+
+        if (maintClearVehicleBtn) maintClearVehicleBtn.style.display = 'flex';
+        if (maintSearchInput) {
+            maintSearchInput.value = `${vehicle.plate} — ${vehicle.brand || ''} ${vehicle.model || ''}`.replace(/\s+/g, ' ').trim();
+        }
+
+        const currentKm = parseNum(vehicle.km) || 0;
+        if (btnUseKm) {
+            btnUseKm.style.display = currentKm > 0 ? 'inline-block' : 'none';
+            btnUseKm.textContent = `Usar KM atual (${fmtKm(currentKm)})`;
+        }
+
+        if (summaryEl) {
+            document.getElementById('mvs-plate').textContent = vehicle.plate;
+            document.getElementById('mvs-model').textContent = `${vehicle.brand || ''} ${vehicle.model || ''}`.trim();
+            document.getElementById('mvs-meta').textContent = [vehicle.year, vehicle.color, vehicle.status].filter(Boolean).join(' • ');
+            document.getElementById('mvs-current-km').textContent = currentKm > 0 ? `${fmtKm(currentKm)} km` : 'Não informado';
+
+            const hist = vehicle.history || [];
+            const lastMaintEl = document.getElementById('mvs-last-maint');
+            const sinceLastEl = document.getElementById('mvs-since-last');
+
+            if (hist.length > 0) {
+                const lastKm = Math.max(...hist.map(h => parseNum(h.km) || 0));
+                const latest = hist[0];
+                lastMaintEl.textContent = `${latest.date}${latest.km ? ' • ' + fmtKm(latest.km) + ' km' : ''}`;
+
+                const diff = currentKm > 0 ? Math.max(0, currentKm - lastKm) : 0;
+                if (currentKm > 0 && lastKm > 0) {
+                    sinceLastEl.textContent = `${fmtKm(diff)} km`;
+                    sinceLastEl.style.color = diff >= 10000 ? '#dc2626' : (diff >= 9000 ? '#d97706' : '#059669');
+                } else {
+                    sinceLastEl.textContent = '---';
+                    sinceLastEl.style.color = '#64748b';
+                }
+            } else {
+                lastMaintEl.textContent = 'Nenhuma registrada';
+                sinceLastEl.textContent = currentKm >= 10000 ? `${fmtKm(currentKm)} km (Vencida)` : (currentKm > 0 ? `${fmtKm(currentKm)} km` : '---');
+                sinceLastEl.style.color = currentKm >= 10000 ? '#dc2626' : '#475569';
+            }
+
+            summaryEl.style.display = 'flex';
+        }
+
+        setMaintFieldError('maint-field-vehicle', 'maint-vehicle-error', '');
+        updateMaintKmHint();
+        updateMaintChecklist();
+    }
+
+    function getSortedVehiclesForMaint(query = '') {
+        const cleanQuery = query.trim().toLowerCase();
+        const cleanPlateQuery = cleanQuery.replace(/[^a-z0-9]/g, '');
+
+        return [...vehicles]
+            .filter(v => {
+                if (!cleanQuery) return true;
+                const plate = (v.plate || '').toLowerCase();
+                const full = `${v.plate} ${v.brand} ${v.model} ${v.year}`.toLowerCase();
+                return full.includes(cleanQuery) || (cleanPlateQuery && plate.replace(/[^a-z0-9]/g, '').includes(cleanPlateQuery));
+            })
+            .sort((a, b) => {
+                const aInact = a.status === 'Inativo' ? 1 : 0;
+                const bInact = b.status === 'Inativo' ? 1 : 0;
+                if (aInact !== bInact) return aInact - bInact;
+                return (a.plate || '').localeCompare(b.plate || '');
+            });
+    }
+
+    function renderVehicleComboboxOptions(filterText = '') {
+        if (!maintDropdownEl) return;
+        const list = getSortedVehiclesForMaint(filterText);
+        const currentSelectedId = maintSelectEl?.value || '';
+
+        if (list.length === 0) {
+            maintDropdownEl.innerHTML = `<div class="vco-empty">Nenhuma placa encontrada para "${escapeHtml(filterText)}".</div>`;
+            comboHighlightIdx = -1;
+            return;
+        }
+
+        maintDropdownEl.innerHTML = list.map((v, idx) => {
+            const km = parseNum(v.km) || 0;
+            const lastMaintKm = v.history && v.history.length > 0 ? Math.max(...v.history.map(h => parseNum(h.km) || 0)) : 0;
+            const diff = km - lastMaintKm;
+            let alertBadge = '';
+            if (v.status === 'Inativo') {
+                alertBadge = '<span class="vco-alert inactive">Inativo</span>';
+            } else if (km > 0 && diff >= 10000) {
+                alertBadge = '<span class="vco-alert overdue">Revisão vencida</span>';
+            } else if (km > 0 && diff >= 9000) {
+                alertBadge = '<span class="vco-alert soon">Revisão próxima</span>';
+            }
+
+            const isSelected = String(v.id) === String(currentSelectedId);
+            return `
+                <div class="vehicle-combo-option ${isSelected ? 'selected' : ''}" data-id="${escapeHtml(v.id)}" data-idx="${idx}">
+                    <div class="vco-left">
+                        <span class="vco-plate">${escapeHtml(v.plate)}</span>
+                        <div class="vco-model">
+                            <strong>${escapeHtml(`${v.brand || ''} ${v.model || ''}`.trim())}</strong>
+                            <span>${escapeHtml([v.year, v.color].filter(Boolean).join(' • ') || 'Frota')}</span>
+                        </div>
+                    </div>
+                    <div class="vco-right">
+                        <span class="vco-km">${km > 0 ? fmtKm(km) + ' km' : '0 km'}</span>
+                        ${alertBadge}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        maintDropdownEl.querySelectorAll('.vehicle-combo-option').forEach(opt => {
+            opt.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                selectMaintVehicleById(opt.getAttribute('data-id'));
+                closeVehicleCombobox();
+            });
+        });
+    }
+
+    function openVehicleCombobox(filterText = '') {
+        if (!maintDropdownEl || !maintComboboxEl) return;
+        renderVehicleComboboxOptions(filterText);
+        maintDropdownEl.style.display = 'block';
+        maintComboboxEl.classList.add('open');
+        comboHighlightIdx = -1;
+    }
+
+    function closeVehicleCombobox() {
+        if (!maintDropdownEl || !maintComboboxEl) return;
+        maintDropdownEl.style.display = 'none';
+        maintComboboxEl.classList.remove('open');
+        comboHighlightIdx = -1;
+    }
+
+    function selectMaintVehicleById(vehicleId) {
+        if (!maintSelectEl) return;
+        maintSelectEl.value = vehicleId || '';
+        updateMaintVehicleSummary();
+    }
+
+    if (maintSearchInput) {
+        maintSearchInput.addEventListener('focus', () => {
+            // If already showing selected vehicle, show full list so switching is easy
+            const selectedV = vehicles.find(v => String(v.id) === String(maintSelectEl?.value));
+            const currentLabel = selectedV ? `${selectedV.plate} — ${selectedV.brand || ''} ${selectedV.model || ''}`.replace(/\s+/g, ' ').trim() : '';
+            if (selectedV && maintSearchInput.value === currentLabel) {
+                maintSearchInput.select();
+                openVehicleCombobox('');
+            } else {
+                openVehicleCombobox(maintSearchInput.value);
+            }
+        });
+
+        maintSearchInput.addEventListener('input', () => {
+            // Clear hidden selection when user edits search text until they pick a valid plate
+            if (maintSelectEl) maintSelectEl.value = '';
+            const q = maintSearchInput.value.trim();
+            if (maintClearVehicleBtn) maintClearVehicleBtn.style.display = q ? 'flex' : 'none';
+            openVehicleCombobox(q);
+
+            // Auto-match if user typed an exact 7-char plate
+            const cleanQ = q.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+            if (cleanQ.length === 7) {
+                const exact = vehicles.find(v => (v.plate || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase() === cleanQ);
+                if (exact) {
+                    selectMaintVehicleById(exact.id);
+                    closeVehicleCombobox();
+                    return;
+                }
+            }
+            updateMaintVehicleSummary();
+        });
+
+        maintSearchInput.addEventListener('keydown', (e) => {
+            const options = maintDropdownEl ? Array.from(maintDropdownEl.querySelectorAll('.vehicle-combo-option')) : [];
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (maintDropdownEl.style.display !== 'block') openVehicleCombobox('');
+                if (options.length > 0) {
+                    comboHighlightIdx = (comboHighlightIdx + 1) % options.length;
+                    options.forEach((o, i) => o.classList.toggle('highlighted', i === comboHighlightIdx));
+                    options[comboHighlightIdx]?.scrollIntoView({ block: 'nearest' });
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (options.length > 0) {
+                    comboHighlightIdx = comboHighlightIdx <= 0 ? options.length - 1 : comboHighlightIdx - 1;
+                    options.forEach((o, i) => o.classList.toggle('highlighted', i === comboHighlightIdx));
+                    options[comboHighlightIdx]?.scrollIntoView({ block: 'nearest' });
+                }
+            } else if (e.key === 'Enter') {
+                if (maintDropdownEl.style.display === 'block' && options.length > 0) {
+                    e.preventDefault();
+                    const pick = comboHighlightIdx >= 0 ? options[comboHighlightIdx] : options[0];
+                    if (pick) {
+                        selectMaintVehicleById(pick.getAttribute('data-id'));
+                        closeVehicleCombobox();
+                        maintKmInput?.focus();
+                    }
+                }
+            } else if (e.key === 'Escape') {
+                closeVehicleCombobox();
+            }
+        });
+
+        maintSearchInput.addEventListener('blur', () => {
+            setTimeout(() => {
+                // If text matches an exact plate, select it automatically
+                if (!maintSelectEl?.value && maintSearchInput.value.trim()) {
+                    const cleanQ = maintSearchInput.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+                    const exact = vehicles.find(v => (v.plate || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase() === cleanQ);
+                    if (exact) selectMaintVehicleById(exact.id);
+                }
+                closeVehicleCombobox();
+            }, 150);
+        });
+    }
+
+    maintToggleVehicleBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (maintDropdownEl?.style.display === 'block') {
+            closeVehicleCombobox();
+        } else {
+            openVehicleCombobox('');
+            maintSearchInput?.focus();
+        }
+    });
+
+    maintClearVehicleBtn?.addEventListener('click', () => {
+        if (maintSelectEl) maintSelectEl.value = '';
+        if (maintSearchInput) maintSearchInput.value = '';
+        updateMaintVehicleSummary();
+        openVehicleCombobox('');
+        maintSearchInput?.focus();
+    });
+
+    // Keep synced when changed programmatically (e.g., iniciarRevisaoPeloModal)
+    maintSelectEl?.addEventListener('change', () => {
+        updateMaintVehicleSummary();
+    });
+
+    // Quick KM button
+    document.getElementById('btn-use-current-km')?.addEventListener('click', () => {
+        const vehicle = vehicles.find(v => String(v.id) === String(maintSelectEl?.value));
+        if (vehicle && vehicle.km > 0 && maintKmInput) {
+            maintKmInput.value = fmtKm(vehicle.km);
+            setMaintFieldError('maint-field-km', 'maint-km-error', '');
+            updateMaintKmHint();
+            updateMaintChecklist();
+            maintDateInput?.focus();
+        }
+    });
+
+    // KM input validation & hint
+    maintKmInput?.addEventListener('input', () => {
+        setMaintFieldError('maint-field-km', 'maint-km-error', '');
+        updateMaintKmHint();
+        updateMaintChecklist();
+    });
+
+    // Quick Date buttons (Hoje / Ontem)
+    document.getElementById('btn-maint-date-today')?.addEventListener('click', () => {
+        if (maintDateInput) {
+            maintDateInput.value = getLocalISODate(0);
+            setMaintFieldError('maint-field-date', 'maint-date-error', '');
+            updateMaintChecklist();
+        }
+    });
+
+    document.getElementById('btn-maint-date-yesterday')?.addEventListener('click', () => {
+        if (maintDateInput) {
+            maintDateInput.value = getLocalISODate(-1);
+            setMaintFieldError('maint-field-date', 'maint-date-error', '');
+            updateMaintChecklist();
+        }
+    });
+
+    maintDateInput?.addEventListener('change', () => {
+        setMaintFieldError('maint-field-date', 'maint-date-error', '');
+        updateMaintChecklist();
+    });
+
+    // Preset Chips
+    document.querySelectorAll('#maint-presets-chips .preset-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            const desc = chip.getAttribute('data-desc') || '';
+            if (maintQuickDesc) maintQuickDesc.value = desc;
+            if (maintQuickPrice) {
+                maintQuickPrice.focus();
+                maintQuickPrice.select();
+            }
+        });
+    });
+
+    function addQuickMaintItem(silent = false) {
+        const desc = (maintQuickDesc?.value || '').trim();
+        const price = parseNum(maintQuickPrice?.value);
+
+        if (!desc) {
+            if (!silent) {
+                showToast('Informe o serviço realizado (incluindo peças ou mão de obra).', 'warning');
+                maintQuickDesc?.focus();
+            }
+            return false;
+        }
+        if (isNaN(price) || price < 0) {
+            if (!silent) {
+                showToast('Informe um valor válido em R$ para o serviço.', 'warning');
+                maintQuickPrice?.focus();
+            }
+            return false;
+        }
+
+        currentServices.push({ desc, price: price || 0 });
+
+        if (maintQuickDesc) maintQuickDesc.value = '';
+        if (maintQuickPrice) maintQuickPrice.value = '';
+
+        renderMaintItems();
+        if (!silent) maintQuickDesc?.focus();
+        return true;
+    }
+
+    document.getElementById('btn-maint-quick-add')?.addEventListener('click', () => addQuickMaintItem(false));
+
+    maintQuickDesc?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            maintQuickPrice?.focus();
+            maintQuickPrice?.select();
+        }
+    });
+
+    maintQuickPrice?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addQuickMaintItem(false);
+        }
+    });
+
+    function updateEditModeUI() {
+        const banner = document.getElementById('maint-edit-banner');
+        const bannerText = document.getElementById('maint-edit-banner-text');
+        const saveBtn = document.getElementById('save-maintenance');
+        const saveNewBtn = document.getElementById('save-maintenance-and-new');
+
+        if (editingActivityIndex !== null && activities[editingActivityIndex]) {
+            const a = activities[editingActivityIndex];
+            if (banner) banner.style.display = 'flex';
+            if (bannerText) bannerText.textContent = `Editando manutenção de ${a.plate} (${a.vehicle}) — ${a.date}`;
+            if (saveBtn) saveBtn.innerHTML = '<i data-lucide="save" style="width: 16px; height: 16px;"></i> Salvar Alterações';
+            if (saveNewBtn) saveNewBtn.style.display = 'none';
+        } else {
+            if (banner) banner.style.display = 'none';
+            if (saveBtn) saveBtn.innerHTML = '<i data-lucide="check-circle" style="width: 16px; height: 16px;"></i> Finalizar Registro';
+            if (saveNewBtn) saveNewBtn.style.display = 'inline-flex';
+        }
+        if (window.lucide) lucide.createIcons();
+    }
+
+    function resetMaintenanceForm({ focusSearch = false } = {}) {
+        editingActivityIndex = null;
+        currentServices = [];
+
+        if (maintSelectEl) maintSelectEl.value = '';
+        if (maintSearchInput) maintSearchInput.value = '';
+        if (maintKmInput) maintKmInput.value = '';
+        if (maintDateInput) maintDateInput.value = '';
+        if (maintQuickDesc) maintQuickDesc.value = '';
+        if (maintQuickPrice) maintQuickPrice.value = '';
+
+        setMaintFieldError('maint-field-vehicle', 'maint-vehicle-error', '');
+        setMaintFieldError('maint-field-km', 'maint-km-error', '');
+        setMaintFieldError('maint-field-date', 'maint-date-error', '');
+
+        ['maint-field-vehicle', 'maint-field-km', 'maint-field-date'].forEach(id => {
+            document.getElementById(id)?.classList.remove('is-valid', 'has-error');
+        });
+
+        updateEditModeUI();
+        updateMaintVehicleSummary();
+        renderMaintItems();
+        updateMaintChecklist(false);
+
+        if (focusSearch) maintSearchInput?.focus();
+    }
+
+    document.getElementById('btn-clear-maint')?.addEventListener('click', () => {
+        resetMaintenanceForm({ focusSearch: true });
+        showToast('Formulário limpo. Pronto para uma nova revisão.', 'info');
+    });
+
+    document.getElementById('btn-cancel-maint-edit')?.addEventListener('click', () => {
+        resetMaintenanceForm();
+        showToast('Edição cancelada.', 'info');
+    });
 
     window.loadMaintForEdit = (index) => {
         const a = activities[index];
+        if (!a) return;
         editingActivityIndex = index;
-        
-        // Find vehicle and populate form
-        const vehicle = vehicles.find(v => v.plate === a.plate);
-        if (vehicle) document.getElementById('maint-vehicle-select').value = vehicle.id;
-        
-        document.querySelector('#manutencao input[placeholder="0"]').value = a.km || 0;
-        
-        // Parse date DD/MM/YYYY to YYYY-MM-DD
-        if (a.date) {
-            const parts = a.date.split('/');
-            if (parts.length === 3) {
-                document.querySelector('#manutencao input[type="date"]').value = `${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
+
+        const vehicle = vehicles.find(v => String(v.id) === String(a.vehicle_id)) || vehicles.find(v => v.plate === a.plate);
+        if (vehicle && maintSelectEl) {
+            maintSelectEl.value = vehicle.id;
+        }
+        updateMaintVehicleSummary();
+
+        if (maintKmInput) maintKmInput.value = a.km ? fmtKm(a.km) : '';
+
+        if (maintDateInput) {
+            if (a.rawDate) {
+                maintDateInput.value = a.rawDate;
+            } else if (a.date) {
+                const parts = a.date.split('/');
+                if (parts.length === 3) {
+                    maintDateInput.value = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                }
             }
         }
 
         currentServices = [{ desc: a.service, price: a.cost }];
-        currentParts = [];
-        currentLabor = [];
+
+        updateEditModeUI();
         renderMaintItems();
+        updateMaintChecklist(false);
         navigateTo('manutencao');
+    };
+
+    window.duplicateMaint = (index) => {
+        const a = activities[index];
+        if (!a) return;
+        resetMaintenanceForm();
+
+        const vehicle = vehicles.find(v => String(v.id) === String(a.vehicle_id)) || vehicles.find(v => v.plate === a.plate);
+        if (vehicle && maintSelectEl) {
+            maintSelectEl.value = vehicle.id;
+            updateMaintVehicleSummary();
+        }
+
+        currentServices = [{ desc: a.service, price: a.cost }];
+        renderMaintItems();
+        updateMaintChecklist(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('Itens copiados! Informe o novo KM e a Data da revisão para salvar.', 'info');
+        maintKmInput?.focus();
     };
 
     window.deleteActivity = async (index) => {
@@ -1007,6 +1728,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     .delete()
                     .eq('id', activity.id);
                 if (error) throw error;
+                if (editingActivityIndex === index) resetMaintenanceForm();
                 showToast('Manutenção excluída com sucesso!', 'success');
                 await fetchInitialData();
             } catch (error) {
@@ -1016,209 +1738,238 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     window.renderMaintItems = () => {
-        if (servicesBody) {
-            servicesBody.innerHTML = '';
-            currentServices.forEach((s, i) => {
-                const tr = document.createElement('tr');
-                if (s.isEditing) {
-                    tr.innerHTML = `
-                        <td><input type="text" class="form-input" value="${s.desc}" placeholder="Ex: Troca de Óleo" oninput="updateMaintItem('service',${i},'desc',this.value)"></td>
-                        <td><input type="text" inputmode="decimal" class="form-input" value="${s.price === 0 ? '' : fmtNum(s.price)}" placeholder="0,00" oninput="updateMaintItem('service',${i},'price',this.value)"></td>
-                        <td>
-                            <div style="display: flex; gap: 0.5rem;">
-                                <button type="button" class="btn-icon text-success" onclick="toggleMaintEdit('service',${i},false)"><i data-lucide="check"></i></button>
-                                <button type="button" class="btn-icon text-danger" onclick="removeMaintItem('service',${i})"><i data-lucide="trash-2"></i></button>
-                            </div>
-                        </td>`;
-                } else {
-                    tr.innerHTML = `
-                        <td style="padding: 1rem;">${s.desc || '---'}</td>
-                        <td style="padding: 1rem;">R$ ${(s.price || 0).toLocaleString('pt-BR',{minimumFractionDigits:2})}</td>
-                        <td>
-                            <div style="display: flex; gap: 0.5rem;">
-                                <button type="button" class="btn-icon" onclick="toggleMaintEdit('service',${i},true)"><i data-lucide="edit-2" class="text-primary"></i></button>
-                                <button type="button" class="btn-icon text-danger" onclick="removeMaintItem('service',${i})"><i data-lucide="trash-2"></i></button>
-                            </div>
-                        </td>`;
-                }
-                servicesBody.appendChild(tr);
-            });
+        const cServ = document.getElementById('count-tab-services');
+        if (cServ) cServ.textContent = currentServices.length;
+
+        if (maintItemsBody) {
+            if (currentServices.length === 0) {
+                maintItemsBody.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="maint-empty-row">
+                            <strong>Nenhum serviço adicionado ainda</strong>
+                            <span>Digite o que foi feito (incluindo peças e mão de obra) e o valor acima, ou use um atalho rápido.</span>
+                        </td>
+                    </tr>`;
+            } else {
+                maintItemsBody.innerHTML = currentServices.map((item, idx) => {
+                    const formattedPrice = (item.price || 0) > 0 ? fmtNum(item.price) : '';
+                    return `
+                        <tr>
+                            <td>
+                                <input type="text" class="form-input maint-inline-input" value="${escapeHtml(item.desc)}" placeholder="Descrição do serviço" oninput="updateMaintItem(${idx}, 'desc', this.value)">
+                            </td>
+                            <td>
+                                <div class="input-with-prefix">
+                                    <span class="input-prefix">R$</span>
+                                    <input type="text" inputmode="decimal" class="form-input maint-inline-input" value="${escapeHtml(formattedPrice)}" placeholder="0,00" oninput="updateMaintItem(${idx}, 'price', this.value)">
+                                </div>
+                            </td>
+                            <td style="text-align: center;">
+                                <button type="button" class="btn-icon text-danger" title="Remover serviço" onclick="removeMaintItem(${idx})" style="margin: 0 auto;">
+                                    <i data-lucide="trash-2" style="width: 17px; height: 17px;"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
         }
 
-        if (partsBody) {
-            partsBody.innerHTML = '';
-            currentParts.forEach((p, i) => {
-                const tr = document.createElement('tr');
-                if (p.isEditing) {
-                    tr.innerHTML = `
-                        <td><input type="text" class="form-input" value="${p.desc}" placeholder="Ex: Filtro de Óleo" oninput="updateMaintItem('part',${i},'desc',this.value)"></td>
-                        <td><input type="text" inputmode="decimal" class="form-input" value="${p.price === 0 ? '' : fmtNum(p.price)}" placeholder="0,00" oninput="updateMaintItem('part',${i},'price',this.value)"></td>
-                        <td>
-                            <div style="display: flex; gap: 0.5rem;">
-                                <button type="button" class="btn-icon text-success" onclick="toggleMaintEdit('part',${i},false)"><i data-lucide="check"></i></button>
-                                <button type="button" class="btn-icon text-danger" onclick="removeMaintItem('part',${i})"><i data-lucide="trash-2"></i></button>
-                            </div>
-                        </td>`;
-                } else {
-                    tr.innerHTML = `
-                        <td style="padding: 1rem;">${p.desc || '---'}</td>
-                        <td style="padding: 1rem;">R$ ${(p.price || 0).toLocaleString('pt-BR',{minimumFractionDigits:2})}</td>
-                        <td>
-                            <div style="display: flex; gap: 0.5rem;">
-                                <button type="button" class="btn-icon" onclick="toggleMaintEdit('part',${i},true)"><i data-lucide="edit-2" class="text-primary"></i></button>
-                                <button type="button" class="btn-icon text-danger" onclick="removeMaintItem('part',${i})"><i data-lucide="trash-2"></i></button>
-                            </div>
-                        </td>`;
-                }
-                partsBody.appendChild(tr);
-            });
-        }
-
-        if (laborBody) {
-            laborBody.innerHTML = '';
-            currentLabor.forEach((l, i) => {
-                const tr = document.createElement('tr');
-                if (l.isEditing) {
-                    tr.innerHTML = `
-                        <td><input type="text" class="form-input" value="${l.desc}" placeholder="Ex: Mão de obra mecânica" oninput="updateMaintItem('labor',${i},'desc',this.value)"></td>
-                        <td><input type="text" inputmode="decimal" class="form-input" value="${l.price === 0 ? '' : fmtNum(l.price)}" placeholder="0,00" oninput="updateMaintItem('labor',${i},'price',this.value)"></td>
-                        <td>
-                            <div style="display: flex; gap: 0.5rem;">
-                                <button type="button" class="btn-icon text-success" onclick="toggleMaintEdit('labor',${i},false)"><i data-lucide="check"></i></button>
-                                <button type="button" class="btn-icon text-danger" onclick="removeMaintItem('labor',${i})"><i data-lucide="trash-2"></i></button>
-                            </div>
-                        </td>`;
-                } else {
-                    tr.innerHTML = `
-                        <td style="padding: 1rem;">${l.desc || '---'}</td>
-                        <td style="padding: 1rem;">R$ ${(l.price || 0).toLocaleString('pt-BR',{minimumFractionDigits:2})}</td>
-                        <td>
-                            <div style="display: flex; gap: 0.5rem;">
-                                <button type="button" class="btn-icon" onclick="toggleMaintEdit('labor',${i},true)"><i data-lucide="edit-2" class="text-primary"></i></button>
-                                <button type="button" class="btn-icon text-danger" onclick="removeMaintItem('labor',${i})"><i data-lucide="trash-2"></i></button>
-                            </div>
-                        </td>`;
-                }
-                laborBody.appendChild(tr);
-            });
-        }
-
-        const total = currentServices.reduce((s,x)=>s+(x.price || 0),0) + currentParts.reduce((s,x)=>s+(x.price || 0),0) + currentLabor.reduce((s,x)=>s+(x.price || 0),0);
-        document.getElementById('maint-total-price').textContent = `R$ ${total.toLocaleString('pt-BR',{minimumFractionDigits:2})}`;
+        calcMaintTotals();
+        updateMaintChecklist(false);
         if (window.lucide) lucide.createIcons();
     };
 
-    window.toggleMaintEdit = (t, i, state) => {
-        const list = t === 'service' ? currentServices : (t === 'part' ? currentParts : currentLabor);
-        if (list[i]) list[i].isEditing = state;
-        renderMaintItems();
-    };
-
-    window.updateMaintItem = (t, i, f, v) => {
-        const list = t === 'service' ? currentServices : (t === 'part' ? currentParts : currentLabor);
-        if (list[i]) {
-            list[i][f] = f === 'price' ? (parseNum(v) || 0) : v;
-            const total = currentServices.reduce((s,x)=>s+(x.price||0),0) + currentParts.reduce((s,x)=>s+(x.price||0),0) + currentLabor.reduce((s,x)=>s+(x.price||0),0);
-            document.getElementById('maint-total-price').textContent = `R$ ${total.toLocaleString('pt-BR',{minimumFractionDigits:2})}`;
+    window.updateMaintItem = (i, f, v) => {
+        if (currentServices[i]) {
+            currentServices[i][f] = f === 'price' ? (parseNum(v) || 0) : v;
+            calcMaintTotals();
+            updateMaintChecklist(false);
         }
     };
 
-    window.removeMaintItem = (t, i) => {
-        if (t === 'service') currentServices.splice(i,1);
-        else if (t === 'part') currentParts.splice(i,1);
-        else if (t === 'labor') currentLabor.splice(i,1);
+    window.removeMaintItem = (i) => {
+        currentServices.splice(i, 1);
         renderMaintItems();
     };
 
-    document.getElementById('add-service-row')?.addEventListener('click', () => { currentServices.push({desc:'', price:0, isEditing: true}); renderMaintItems(); });
-    document.getElementById('add-part-row')?.addEventListener('click', () => { currentParts.push({desc:'', price:0, isEditing: true}); renderMaintItems(); });
-    document.getElementById('add-labor-row')?.addEventListener('click', () => { currentLabor.push({desc:'', price:0, isEditing: true}); renderMaintItems(); });
+    function renderMaintHistory() {
+        const tbody = document.getElementById('maint-history-list');
+        if (!tbody) return;
+        const query = (document.getElementById('search-maint-history')?.value || '').trim().toLowerCase();
 
-    document.getElementById('save-maintenance')?.addEventListener('click', async () => {
-        const vId = document.getElementById('maint-vehicle-select').value;
-        const vehicle = vehicles.find(v => v.id == vId);
-        const km = parseNum(document.querySelector('#manutencao input[placeholder="0"]').value);
-        const date = document.querySelector('#manutencao input[type="date"]').value;
+        const indexed = activities.map((a, idx) => ({ ...a, _idx: idx }));
+        const filtered = query
+            ? indexed.filter(a => `${a.plate} ${a.vehicle} ${a.service} ${a.date}`.toLowerCase().includes(query))
+            : indexed;
 
-        if (!vId) return showToast('Selecione um veículo.', 'warning');
-        const total = currentServices.reduce((s,x)=>s+(x.price||0),0) + currentParts.reduce((s,x)=>s+(x.price||0),0) + currentLabor.reduce((s,x)=>s+(x.price||0),0);
-        if (total === 0) return showToast('Adicione pelo menos um serviço, peça ou mão de obra com valor.', 'warning');
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-secondary);">Nenhuma revisão registrada encontrada.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = filtered.slice(0, 30).map(a => `
+            <tr>
+                <td style="white-space:nowrap;">${escapeHtml(a.date)}</td>
+                <td><span class="vco-plate">${escapeHtml(a.plate)}</span></td>
+                <td>${escapeHtml(a.vehicle)}</td>
+                <td style="white-space:nowrap;">${a.km ? fmtKm(a.km) + ' km' : '---'}</td>
+                <td style="max-width:340px;">${escapeHtml(a.service)}</td>
+                <td style="font-weight:700; color:var(--accent-color); white-space:nowrap;">R$ ${(a.cost || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+                <td>
+                    <div style="display:flex; gap:0.35rem; align-items:center;">
+                        <button type="button" class="btn-icon" title="Editar revisão" onclick="loadMaintForEdit(${a._idx})"><i data-lucide="edit-2" class="text-primary" style="width:16px;height:16px;"></i></button>
+                        <button type="button" class="btn-icon" title="Duplicar itens para nova revisão" onclick="duplicateMaint(${a._idx})"><i data-lucide="copy" style="width:16px;height:16px;color:#64748b;"></i></button>
+                        <button type="button" class="btn-icon" title="Excluir revisão" onclick="deleteActivity(${a._idx})"><i data-lucide="trash-2" class="text-danger" style="width:16px;height:16px;"></i></button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+
+        if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById('search-maint-history')?.addEventListener('input', renderMaintHistory);
+
+    async function handleSaveMaintenance({ keepOpenForNew = false } = {}) {
+        // Auto-add any typed item in the quick-add inputs before validating
+        if ((maintQuickDesc?.value || '').trim()) {
+            addQuickMaintItem(true);
+        }
+
+        const vId = maintSelectEl?.value || '';
+        const vehicle = vehicles.find(v => String(v.id) === String(vId));
+        const rawKm = (maintKmInput?.value || '').trim();
+        const km = parseNum(rawKm);
+        const date = (maintDateInput?.value || '').trim();
+
+        const missingFields = [];
+        let firstInvalidEl = null;
+
+        // 1. Validate Placa / Veículo (MANDATORY)
+        if (!vId || !vehicle) {
+            setMaintFieldError('maint-field-vehicle', 'maint-vehicle-error', 'Obrigatório selecionar a placa do veículo.');
+            triggerShake(document.getElementById('maint-field-vehicle'));
+            missingFields.push('Placa');
+            if (!firstInvalidEl) firstInvalidEl = maintSearchInput;
+        } else {
+            setMaintFieldError('maint-field-vehicle', 'maint-vehicle-error', '');
+        }
+
+        // 2. Validate KM (MANDATORY)
+        if (!rawKm || isNaN(km) || km <= 0) {
+            setMaintFieldError('maint-field-km', 'maint-km-error', !rawKm ? 'Obrigatório informar o KM do veículo.' : 'Informe um KM válido maior que zero.');
+            triggerShake(document.getElementById('maint-field-km'));
+            missingFields.push('KM');
+            if (!firstInvalidEl) firstInvalidEl = maintKmInput;
+        } else {
+            setMaintFieldError('maint-field-km', 'maint-km-error', '');
+        }
+
+        // 3. Validate Data (MANDATORY)
+        if (!date) {
+            setMaintFieldError('maint-field-date', 'maint-date-error', 'Obrigatório selecionar a data da revisão.');
+            triggerShake(document.getElementById('maint-field-date'));
+            missingFields.push('Data');
+            if (!firstInvalidEl) firstInvalidEl = maintDateInput;
+        } else {
+            setMaintFieldError('maint-field-date', 'maint-date-error', '');
+        }
+
+        if (missingFields.length > 0) {
+            updateMaintChecklist(true);
+            showToast(`Preencha os campos obrigatórios: ${missingFields.join(', ')}.`, 'warning');
+            firstInvalidEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => firstInvalidEl?.focus(), 200);
+            return;
+        }
+
+        // 4. Validate items
+        const allItems = getAllMaintItems();
+        const { total } = calcMaintTotals();
+        if (allItems.length === 0) {
+            updateMaintChecklist(true);
+            showToast('Adicione pelo menos um serviço, peça ou mão de obra.', 'warning');
+            maintQuickDesc?.focus();
+            return;
+        }
+        if (total <= 0) {
+            updateMaintChecklist(true);
+            showToast('Informe o valor (R$) de pelo menos um item da revisão.', 'warning');
+            return;
+        }
+
+        const saveBtn = document.getElementById('save-maintenance');
+        const saveNewBtn = document.getElementById('save-maintenance-and-new');
+        if (saveBtn) saveBtn.disabled = true;
+        if (saveNewBtn) saveNewBtn.disabled = true;
 
         try {
             const { data: { user } } = await window.supabaseClient.auth.getUser();
-            
-            // Combine all descriptions
+
             const allDescs = [];
-            currentServices.forEach(s => { if(s.desc) allDescs.push(s.desc); });
-            currentParts.forEach(p => { if(p.desc) allDescs.push(p.desc); });
-            currentLabor.forEach(l => { if(l.desc) allDescs.push(l.desc); });
+            currentServices.forEach(s => { if (s.desc && s.desc.trim()) allDescs.push(s.desc.trim()); });
             const serviceDesc = allDescs.length > 0 ? allDescs.join(', ') : 'Manutenção Geral';
 
             const payload = {
                 veiculo_id: vId,
                 servico: serviceDesc,
-                data: date || new Date().toISOString().split('T')[0],
+                data: date,
                 custo: total,
-                km_momento: km || 0,
+                km_momento: km,
                 status: 'Concluído',
                 user_id: user.id
             };
 
-            if (editingActivityIndex !== null) {
+            const wasEditing = editingActivityIndex !== null;
+
+            if (wasEditing) {
                 const activity = activities[editingActivityIndex];
                 const { error } = await window.supabaseClient
                     .from('manutencoes')
                     .update(payload)
                     .eq('id', activity.id);
                 if (error) throw error;
-                editingActivityIndex = null;
             } else {
                 const { error } = await window.supabaseClient
                     .from('manutencoes')
                     .insert([payload]);
                 if (error) throw error;
 
-                // Update vehicle KM
-                if (km > (vehicle.km || 0)) {
+                if (km > (parseNum(vehicle.km) || 0)) {
                     await window.supabaseClient
                         .from('veiculos')
                         .update({ km_atual: km })
                         .eq('id', vId);
                 }
             }
-            
+
             await fetchInitialData();
-            currentServices = []; currentParts = []; currentLabor = []; renderMaintItems();
-            showToast('Registro de manutenção salvo com sucesso!', 'success');
-            navigateTo('dashboard');
+            resetMaintenanceForm({ focusSearch: keepOpenForNew });
+
+            if (wasEditing) {
+                showToast('Revisão atualizada com sucesso!', 'success');
+            } else if (keepOpenForNew) {
+                showToast(`Revisão de ${vehicle.plate} salva! Pronto para o próximo registro.`, 'success');
+            } else {
+                showToast(`Revisão de ${vehicle.plate} registrada com sucesso!`, 'success');
+            }
         } catch (error) {
             showToast('Erro ao salvar manutenção: ' + error.message, 'error');
+        } finally {
+            if (saveBtn) saveBtn.disabled = false;
+            if (saveNewBtn) saveNewBtn.disabled = false;
         }
-    });
-
-    const maintTabs = document.getElementById('maint-tabs');
-    if (maintTabs) {
-        maintTabs.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const tab = btn.getAttribute('data-tab');
-                maintTabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-
-                const servContainer = document.getElementById('services-table-container');
-                const partsContainer = document.getElementById('parts-table-container');
-                const laborContainer = document.getElementById('labor-table-container');
-
-                if (servContainer) servContainer.style.display = tab === 'services' ? 'block' : 'none';
-                if (partsContainer) partsContainer.style.display = tab === 'parts' ? 'block' : 'none';
-                if (laborContainer) laborContainer.style.display = tab === 'labor' ? 'block' : 'none';
-            });
-        });
     }
+
+    document.getElementById('save-maintenance')?.addEventListener('click', () => handleSaveMaintenance({ keepOpenForNew: false }));
+    document.getElementById('save-maintenance-and-new')?.addEventListener('click', () => handleSaveMaintenance({ keepOpenForNew: true }));
+
+    // Initial render for empty maintenance items & checklist
+    renderMaintItems();
 
     // Initial load
     document.getElementById('search-veiculos')?.addEventListener('input', (e) => renderVehicles(e.target.value));
-    const dateInput = document.querySelector('#manutencao input[type="date"]');
-    if (dateInput) dateInput.valueAsDate = new Date();
 
     // --- VIEW TOGGLE (Ativos / Inativos) ---
     document.querySelectorAll('.toggle-btn').forEach(btn => {
@@ -1369,9 +2120,14 @@ document.addEventListener('DOMContentLoaded', () => {
     window.updateVehicleSelect = () => {
         const s = document.getElementById('maint-vehicle-select');
         const fs = document.getElementById('filter-vehicle-select');
+        const prevSelected = s ? s.value : '';
         if (s) {
             s.innerHTML = '<option value="">Selecione um veículo</option>' + 
-                          vehicles.map(v => `<option value="${v.id}">${v.model} - ${v.plate}</option>`).join('');
+                          vehicles.map(v => `<option value="${v.id}">${v.plate} - ${v.model}</option>`).join('');
+            if (prevSelected && vehicles.some(v => String(v.id) === String(prevSelected))) {
+                s.value = prevSelected;
+            }
+            updateMaintVehicleSummary();
         }
         if (fs) {
             fs.innerHTML = '<option value="">Todos os Veículos</option>' + 
@@ -1599,44 +2355,53 @@ Instruções importantes:
             });
 
             if (matchedVehicle) {
-                document.getElementById('maint-vehicle-select').value = matchedVehicle.id;
+                selectMaintVehicleById(matchedVehicle.id);
             } else {
                 console.warn(`Veículo com a placa ${data.placa} não encontrado no sistema.`);
+                showToast(`Placa "${data.placa}" não encontrada na frota. Selecione a placa manualmente.`, 'warning');
             }
         }
 
         // 2. KM moment
-        if (data.km) {
-            const kmInput = document.querySelector('#manutencao input[placeholder="0"]');
-            if (kmInput) kmInput.value = data.km;
+        if (data.km && maintKmInput) {
+            maintKmInput.value = fmtKm(data.km);
+            setMaintFieldError('maint-field-km', 'maint-km-error', '');
+            updateMaintKmHint();
         }
 
         // 3. Date
-        if (data.data) {
-            const dateInput = document.querySelector('#manutencao input[type="date"]');
-            if (dateInput) dateInput.value = data.data;
+        if (data.data && maintDateInput) {
+            maintDateInput.value = data.data;
+            setMaintFieldError('maint-field-date', 'maint-date-error', '');
         }
 
-        // 4. Services
+        // 4. All Services, Parts & Labor combined into the single Serviços list
+        const combinedItems = [];
         if (Array.isArray(data.servicos)) {
-            currentServices = data.servicos.map(s => ({
-                desc: s.desc || 'Serviço Sem Nome',
-                price: parseFloat(s.price) || 0,
-                isEditing: false
+            data.servicos.forEach(s => combinedItems.push({
+                desc: s.desc || 'Serviço',
+                price: parseFloat(s.price) || 0
             }));
         }
-
-        // 5. Parts
         if (Array.isArray(data.pecas)) {
-            currentParts = data.pecas.map(p => ({
-                desc: p.desc || 'Peça Sem Nome',
-                price: parseFloat(p.price) || 0,
-                isEditing: false
+            data.pecas.forEach(p => combinedItems.push({
+                desc: p.desc || 'Peça',
+                price: parseFloat(p.price) || 0
             }));
+        }
+        if (Array.isArray(data.mao_de_obra)) {
+            data.mao_de_obra.forEach(l => combinedItems.push({
+                desc: l.desc || 'Mão de Obra',
+                price: parseFloat(l.price) || 0
+            }));
+        }
+        if (combinedItems.length > 0) {
+            currentServices = combinedItems;
         }
 
         // Re-render items in UI
         renderMaintItems();
+        updateMaintChecklist(false);
     }
 
     checkAuthAndLoad();
@@ -1890,7 +2655,8 @@ Instruções importantes:
         if (!v) return;
         document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
         document.getElementById('detalhes-veiculo').classList.add('active');
-        document.getElementById('view-title').textContent = 'Detalhes do Veículo';
+        document.getElementById('view-title').textContent = `${v.plate} • ${v.model}`;
+        if (viewSubtitle) viewSubtitle.textContent = 'Ficha técnica e histórico completo de revisões do veículo';
 
         document.getElementById('detail-model').textContent = v.model;
         document.getElementById('detail-brand').textContent = `${v.brand} • ${v.year} • ${v.color} • Chassi: ${v.chassi}`;
@@ -4426,7 +5192,8 @@ Instruções importantes:
                 select.value = vehicleId;
                 select.dispatchEvent(new Event('change'));
             }
-            showToast('Veículo selecionado para ordem de manutenção.', 'info');
+            document.getElementById('maint-km-input')?.focus();
+            showToast('Placa selecionada! Informe o KM e a Data da revisão.', 'info');
         }, 150);
     };
 
